@@ -600,6 +600,7 @@ textarea.out{font-family:ui-monospace,Menlo,monospace;font-size:13px;line-height
 <script>
 /* ===================== การเชื่อมต่อเซิร์ฟเวอร์ ===================== */
 // ถ้านำไฟล์นี้ไปวางบน GitHub Pages ให้ใส่ URL /exec ของ Web App ที่บรรทัดนี้
+// ★ วาง URL ของ Web App (Deploy → Manage deployments → Web app URL ที่ลงท้าย /exec)
 var API_URL_STATIC = 'https://script.google.com/macros/s/ใส่_DEPLOYMENT_ID/exec';
 var T_URL='<?= apiUrl ?>', T_PAGE='<?= page ?>', T_MID='<?= mid ?>', T_ORG='<?= org ?>';
 function tv(v){ return /^<\?/.test(v) ? '' : v; }
@@ -611,6 +612,7 @@ var R = { mid: tv(T_MID)||qs('m'), org: tv(T_ORG)||qs('o'), admin: tv(T_PAGE)===
 /** เรียกเซิร์ฟเวอร์ผ่าน fetch (ไม่ผูกบัญชี Google) ถ้าใช้ไม่ได้จะสลับไป google.script.run */
 function api(fn){
   var args=[].slice.call(arguments,1);
+  if(!IN_GAS && /ใส่_DEPLOYMENT_ID/.test(API_URL)) return Promise.reject(new Error('ยังไม่ได้ตั้งค่า API_URL_STATIC ใน index.html — ใส่ URL /exec ของ Web App'));
   function viaGs(){
     if(window.google && google.script && google.script.run)
       return new Promise(function(res,rej){ google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn].apply(null,args); });
