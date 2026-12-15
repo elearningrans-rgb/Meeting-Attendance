@@ -466,7 +466,9 @@ textarea.out{font-family:ui-monospace,Menlo,monospace;font-size:13px;line-height
           <div class="fsec">ข้อมูลการประชุม</div>
           <div class="f"><span>หัวข้อการประชุม <span class="req">*</span></span><textarea id="s-title" rows="2" maxlength="300" placeholder="ประชุมคณะกรรมการ… ครั้งที่ 1/2570"></textarea></div>
           <div class="g2">
-            <div class="f"><span>ชุดรายชื่อผู้เข้าประชุม <span class="req">*</span></span><select id="s-group"></select><div class="hint"><a href="#" onclick="aRoster();return false">จัดการรายชื่อคณะกรรมการ</a></div></div>
+            <div class="f"><span>ชุดรายชื่อผู้เข้าประชุม <span class="req">*</span></span><select id="s-group"></select><div class="row" style="margin-top:6px"><button type="button" class="b sec sm" onclick="$('s-roster').click()"><i data-ic="up"></i>อัปโหลดรายชื่อ (Excel)</button><a class="small" href="#" onclick="aRoster();return false">แก้ไขรายชื่อ</a></div>
+              <input type="file" id="s-roster" accept=".xlsx,.xls,.csv" class="hide" onchange="quickRoster(this)">
+              <div class="hint" id="s-groupInfo"></div><div class="hint">อัปโหลดแล้วจะแทนที่รายชื่อในช่อง "ท่านคือ" ของชุดที่เลือกทันที</div></div>
             <div class="f"><span>ชื่อคณะกรรมการ (หัวใบรายนาม)</span><input id="s-committee" maxlength="300" placeholder="ใช้ชื่อชุดรายชื่อ ถ้าเว้นว่าง"></div>
             <div class="f"><span>เริ่ม <span class="req">*</span></span><input type="datetime-local" id="s-start"></div>
             <div class="f"><span>สิ้นสุด</span><input type="datetime-local" id="s-end"></div>
@@ -531,9 +533,8 @@ textarea.out{font-family:ui-monospace,Menlo,monospace;font-size:13px;line-height
           <div id="rerr" class="err hide"></div>
           <div class="f"><span>ชื่อชุดรายชื่อ (เช่น ชื่อคณะกรรมการ) <span class="req">*</span></span><input id="rName" maxlength="120" placeholder="คณะกรรมการด้านกายภาพและพัสดุ"></div>
           <div class="small mute" id="rUsed" style="margin:-4px 0 10px"></div>
-          <details id="impDet" style="margin-bottom:12px">
-            <summary style="cursor:pointer;font-size:14px;font-weight:500">นำเข้าจากไฟล์ Excel / CSV</summary>
-            <div class="drop" id="drop" style="margin-top:10px">ลากไฟล์มาวาง หรือกดเพื่อเลือก (.xlsx .csv)<br><span class="small">คอลัมน์: ลำดับ · คำนำหน้า · ชื่อ · นามสกุล · ตำแหน่ง/หน่วยงาน · บทบาท · อีเมล</span></div>
+          <div id="impDet" style="margin-bottom:14px">
+            <div class="drop" id="drop"><b style="font-weight:600;color:var(--ink);font-size:15px"><i data-ic="up" data-s="18"></i> อัปโหลดไฟล์รายชื่อ (Excel / CSV)</b><br>ลากไฟล์มาวาง หรือกดที่นี่เพื่อเลือกไฟล์ · แทนที่รายชื่อเดิมในชุดนี้<br><span class="small">คอลัมน์: ลำดับ · คำนำหน้า · ชื่อ · นามสกุล · ตำแหน่ง/หน่วยงาน · บทบาท · อีเมล</span></div>
             <input type="file" id="impFile" accept=".xlsx,.xls,.csv" class="hide">
             <div class="row" style="margin-top:8px"><button class="b sec sm" onclick="dlTemplate()"><i data-ic="dl"></i>ไฟล์ตัวอย่าง</button>
               <div class="seg"><label class="on"><input type="radio" name="imode" value="replace" checked>แทนที่ชุดนี้</label><label><input type="radio" name="imode" value="append">เพิ่มต่อท้าย</label></div></div>
@@ -542,7 +543,7 @@ textarea.out{font-family:ui-monospace,Menlo,monospace;font-size:13px;line-height
               <div class="scroll" style="max-height:280px;overflow:auto;margin-top:6px;border:1px solid var(--line)"><table id="impTab"></table></div>
               <div class="row" style="margin-top:8px"><button class="b sm" id="impBtn" onclick="impConfirm()">นำเข้า</button><button class="b sec sm" onclick="impCancel()">ยกเลิก</button></div>
             </div>
-          </details>
+          </div>
           <input id="rSearch" placeholder="ค้นหาในชุดนี้" style="margin-bottom:8px">
         </div>
         <div class="scroll"><table id="tRoster" class="rtab"></table></div>
@@ -1014,7 +1015,7 @@ function aOpen(id,tab){
 }
 function renderHead(){
   var m=SUM.meeting;
-  $('mHead').innerHTML=dbox(m.startAt,m.past)+'<div style="flex:1;min-width:0"><div class="row" style="gap:8px;margin-bottom:2px">'+stTag({past:m.past,open:!m.isClosed})+'<span class="small mute">'+X(m.rosterGroup)+'</span></div>'
+  $('mHead').innerHTML=dbox(m.startAt,m.past)+'<div style="flex:1;min-width:0"><div class="row" style="gap:8px;margin-bottom:2px">'+stTag({past:m.past,open:!m.isClosed})+'<span class="small mute">ใช้รายชื่อชุด: <b style="font-weight:500;color:var(--ink)">'+X(m.rosterGroup)+'</b> ('+SUM.rosterTotal+' ท่าน)</span></div>'
     +'<h1 class="serif">'+X(m.title)+'</h1><div class="small mute">'+X(m.date)+' · '+X(m.time)+' · '+X(place(m))+'</div>'
     +(m.isClosed?'<div class="small" style="color:var(--bad);margin-top:4px">ปิดรับเพราะ: '+(!m.open?'ปิดรับด้วยมือ (ตั้งค่า → เปิดรับคำตอบ)':m.past?'เลยวัน-เวลาเริ่มประชุมที่ตั้งไว้ ('+X(thDate(m.startAt,true))+' '+X(thTime(m.startAt))+') — แก้ได้ที่ ตั้งค่า → เริ่ม':'ถึงกำหนดปิดรับอัตโนมัติ')+'</div>':'')+'</div>'
     +'<div class="row"><a class="b sec sm" href="'+X(m.link)+'" target="_blank" rel="noopener">'+ic('ext')+'หน้าตอบรับ</a>'
@@ -1191,6 +1192,7 @@ function fillSet(m,isNew){
   }
   m=m||{};
   $('s-group').innerHTML=((AL&&AL.groups)||[]).map(function(g){ return '<option'+(g===m.rosterGroup?' selected':'')+'>'+X(g)+'</option>'; }).join('');
+  $('s-group').onchange=groupInfo; groupInfo();
   var f={title:'s-title',committee:'s-committee',startAt:'s-start',endAt:'s-end',date:'s-date',time:'s-time',room:'s-room',contact:'s-contact',
     meetUrl:'s-url',meetId:'s-mid',meetPass:'s-mpass',closeAt:'s-close',deadline:'s-deadline'};
   Object.keys(f).forEach(function(k){ $(f[k]).value=m[k]||''; });
@@ -1207,6 +1209,10 @@ function fillSet(m,isNew){
   show('rmDocBtn',!!m.docUrl); $('rmDocBtn').textContent='ลบไฟล์';
   $('saveBtn').textContent=isNew?'สร้างการประชุม':'บันทึกการเปลี่ยนแปลง';
   $('saveHint').textContent=isNew?'สร้างแล้วจะได้ลิงก์และ QR ทันที':'';
+}
+function groupInfo(){
+  var g=$('s-group').value, i=(AL&&AL.gInfo&&AL.gInfo[g])||null;
+  $('s-groupInfo').innerHTML=i?'<b style="color:var(--ink);font-weight:500">ช่อง "ท่านคือ" จะแสดง '+i.count+' ท่าน</b>: '+X(i.names.join(', '))+(i.count>3?' …':''):'';
 }
 function checkDateText(){
   var s=$('s-start').value, t=$('s-date').value, p=dp(s), bad=false;
@@ -1353,19 +1359,39 @@ document.querySelectorAll('input[name=imode]').forEach(function(r){ r.onchange=f
   document.querySelectorAll('input[name=imode]').forEach(function(x){ x.parentNode.classList.toggle('on',x.checked); }); impPreview(); }; });
 function readImport(file){
   if(file.size>5*1024*1024) return toast('ไฟล์ใหญ่เกิน 5 MB',true);
-  needXlsx().then(function(){
-    var r=new FileReader();
-    r.onload=function(){
-      try{
-        var wb=XLSX.read(new Uint8Array(r.result),{type:'array'});
-        parseImport(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:'',raw:false}));
-      }catch(e){ toast('อ่านไฟล์ไม่สำเร็จ: '+e.message,true); }
-    };
-    r.readAsArrayBuffer(file);
-  }).catch(function(){ toast('โหลดตัวอ่านไฟล์ไม่สำเร็จ',true); });
+  readSheetRows(file).then(parseImport).catch(function(e){ toast('อ่านไฟล์ไม่สำเร็จ: '+(e.message||''),true); });
 }
 function parseImport(rows){
   if(!rows.length) return toast('ไฟล์ว่าง',true);
+  IMP=parseRows(rows); impPreview();
+}
+function readSheetRows(file){
+  return needXlsx().then(function(){ return new Promise(function(res,rej){
+    var r=new FileReader();
+    r.onload=function(){ try{ var wb=XLSX.read(new Uint8Array(r.result),{type:'array'}); res(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:'',raw:false})); }catch(e){ rej(e); } };
+    r.onerror=function(){ rej(new Error('อ่านไฟล์ไม่สำเร็จ')); }; r.readAsArrayBuffer(file); }); });
+}
+/* อัปโหลดรายชื่อจากหน้าตั้งค่าการประชุม → แทนที่ชุดที่เลือก */
+function quickRoster(inp){
+  var f=inp.files[0]; inp.value=''; if(!f) return;
+  if(f.size>5*1024*1024) return toast('ไฟล์ใหญ่เกิน 5 MB',true);
+  var g=$('s-group').value;
+  readSheetRows(f).then(function(rows){
+    var list=parseRows(rows), ok=list.filter(function(o){ return !o.err.length; });
+    if(!ok.length) throw new Error('ไม่พบรายชื่อที่ถูกต้องในไฟล์');
+    var name=g||prompt('ตั้งชื่อชุดรายชื่อ (เช่น ชื่อคณะกรรมการ)', $('s-committee').value||'');
+    if(!name) return;
+    if(!confirm((g?'แทนที่รายชื่อชุด "'+g+'"':'สร้างชุดรายชื่อ "'+name+'"')+' ด้วย '+ok.length+' ท่าน?'+(list.length>ok.length?'\n(ข้าม '+(list.length-ok.length)+' แถวที่ไม่ถูกต้อง)':''))) return;
+    var data=ok.map(function(o){ return {uid:'',no:o.no,prefix:o.prefix,first:o.first,last:o.last,pos:o.pos,role:o.role,email:o.email}; });
+    return api('saveRoster',PIN,ORG,g,data,name).then(function(r){
+      toast('อัปโหลดรายชื่อแล้ว '+r.count+' ท่าน · ช่อง "ท่านคือ" ใช้รายชื่อใหม่ทันที');
+      if(AL && AL.groups.indexOf(r.group)<0) AL.groups.push(r.group);
+      $('s-group').innerHTML=((AL&&AL.groups)||[r.group]).map(function(x){ return '<option'+(x===r.group?' selected':'')+'>'+X(x)+'</option>'; }).join('');
+      if(AL){ AL.gInfo=AL.gInfo||{}; AL.gInfo[r.group]={count:data.length,names:data.slice(0,3).map(function(o){ return (o.prefix+o.first+' '+o.last).trim(); })}; } groupInfo();
+    });
+  }).catch(function(e){ toast(e.message||'อ่านไฟล์ไม่สำเร็จ',true); });
+}
+function parseRows(rows){
   var head=rows[0].map(function(x){ return String(x).trim(); }), start=0, idx={no:0,prefix:1,first:2,last:3,pos:4,role:5,email:6};
   if(head.join('|').indexOf('ชื่อ')>-1){
     start=1;
@@ -1375,7 +1401,7 @@ function parseImport(rows){
     idx.first=(function(){ for(var i=0;i<head.length;i++) if(head[i].indexOf('ชื่อ')>-1 && head[i].indexOf('นามสกุล')<0 && head[i]!=='ชื่อ-สกุล') return i; return find(['ชื่อ'],2); })();
   }
   var g=function(r,i){ return i<0?'':String(r[i]==null?'':r[i]).trim(); };
-  IMP=rows.slice(start).filter(function(r){ return r.join('').trim()!==''; }).map(function(r){
+  return rows.slice(start).filter(function(r){ return r.join('').trim()!==''; }).map(function(r){
     var o={uid:'',no:g(r,idx.no),prefix:g(r,idx.prefix),first:g(r,idx.first),last:g(r,idx.last),pos:g(r,idx.pos),role:g(r,idx.role)||'กรรมการ',email:g(r,idx.email)};
     if(idx.last<0 && o.first.indexOf(' ')>0){ var sp=o.first.split(/\s+/); o.first=sp.shift(); o.last=sp.join(' '); }
     o.err=[];
@@ -1384,7 +1410,6 @@ function parseImport(rows){
     if(BOOT.roles.indexOf(o.role)<0) o.warn='บทบาทใหม่';
     return o;
   });
-  impPreview();
 }
 function impPreview(){
   if(!IMP.length){ show('impPrev',false); return; }
