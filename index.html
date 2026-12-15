@@ -405,7 +405,7 @@ textarea.out{font-family:ui-monospace,Menlo,monospace;font-size:13px;line-height
     </div>
 
     <div id="tSum" class="mt">
-      <div class="card"><div class="stats" id="stats"></div><div style="padding:0 16px 14px"><div class="meter" id="sMeter" style="max-width:none;height:6px"></div><div class="small mute" id="sMeterTxt"></div></div></div>
+      <div class="card"><div class="stats" id="stats"></div><div style="padding:0 16px 14px"><div class="meter" id="sMeter" style="max-width:none;height:6px"></div><div class="row"><div class="small mute grow" id="sMeterTxt"></div><button class="b sec sm" onclick="mTab('share')"><i data-ic="doc"></i>ใบเซ็นชื่อ (Word)</button><button class="b sec sm" onclick="dlXlsx()"><i data-ic="dl"></i>Excel ผู้เข้าประชุม</button></div></div></div>
       <div class="card"><div class="ch3"><h3>แยกตามบทบาท</h3></div><div class="scroll"><table id="tRole"></table></div></div>
       <div class="cols">
         <div class="card"><div class="ch3"><h3>ผู้แทนเข้าร่วม</h3><span class="n" id="nProxy"></span></div><div class="scroll"><table id="tProxy"></table></div></div>
@@ -424,7 +424,7 @@ textarea.out{font-family:ui-monospace,Menlo,monospace;font-size:13px;line-height
     </div>
 
     <div id="tAll" class="hide">
-      <div class="row" style="margin-bottom:10px"><input class="grow" id="allQ" placeholder="ค้นหาชื่อ บทบาท เบอร์" oninput="renderAll()" style="max-width:320px"><span class="grow"></span><button class="b sec" onclick="dlCsv()"><i data-ic="dl"></i>CSV</button></div>
+      <div class="row" style="margin-bottom:10px"><input class="grow" id="allQ" placeholder="ค้นหาชื่อ บทบาท เบอร์" oninput="renderAll()" style="max-width:320px"><span class="grow"></span><button class="b sec" onclick="dlXlsx()"><i data-ic="dl"></i>Excel</button><button class="b sec" onclick="dlCsv()"><i data-ic="dl"></i>CSV</button></div>
       <div class="card scroll"><table id="tAllT"></table></div>
     </div>
 
@@ -442,12 +442,15 @@ textarea.out{font-family:ui-monospace,Menlo,monospace;font-size:13px;line-height
           </div>
         </div>
         <div class="card pad">
-          <h3 style="font-size:16px;margin-bottom:6px">ใบรายนามผู้เข้าร่วม (Word)</h3>
+          <h3 style="font-size:16px;margin-bottom:6px">ใบเซ็นชื่อผู้เข้าประชุม (Word)</h3>
           <div class="small mute" id="wInfo" style="margin-bottom:8px"></div>
-          <label class="chk"><input type="checkbox" id="w-decline"> รวมผู้ไม่เข้าร่วมด้วย</label>
+          <div class="f" style="margin-bottom:6px"><span>รายชื่อในใบเซ็นชื่อ</span><select id="w-mode">
+            <option value="attend">เฉพาะผู้ตอบรับเข้าร่วม (รวมผู้แทน)</option>
+            <option value="all">ทุกคนในคณะ ตามลำดับคำสั่ง (รวมผู้ยังไม่ตอบ)</option>
+            <option value="decline">ผู้ตอบรับ + ผู้ไม่เข้าร่วม</option></select></div>
           <label class="chk"><input type="checkbox" id="w-food" checked> แนบสรุปอาหารท้ายใบ</label>
           <label class="chk">แถวว่างท้ายตาราง <input type="number" id="w-blank" value="5" min="0" max="30" style="width:80px;padding:6px 8px"></label>
-          <button class="b" id="wBtn" onclick="dlWord()" style="margin-top:6px"><i data-ic="dl"></i>ดาวน์โหลด .docx</button>
+          <div class="row" style="margin-top:6px"><button class="b" id="wBtn" onclick="dlWord()"><i data-ic="dl"></i>ดาวน์โหลด .docx</button><button class="b sec" onclick="dlXlsx()"><i data-ic="dl"></i>Excel ผู้เข้าประชุม</button></div>
         </div>
       </div>
       <div class="card pad">
@@ -1112,9 +1115,28 @@ function dlQr(){
 }
 function dlWord(){
   var b=$('wBtn'); b.disabled=true; b.lastChild.textContent='กำลังสร้างไฟล์…';
-  api('exportAttendanceDocx',PIN,CUR,{includeDecline:$('w-decline').checked,blankRows:$('w-blank').value,foodSummary:$('w-food').checked})
+  api('exportAttendanceDocx',PIN,CUR,{mode:$('w-mode').value,blankRows:$('w-blank').value,foodSummary:$('w-food').checked})
    .then(function(r){ saveBlob(b64ToBlob(r.data,'application/vnd.openxmlformats-officedocument.wordprocessingml.document').blob, r.name); })
    .catch(onAdminErr).then(function(){ b.disabled=false; b.lastChild.textContent='ดาวน์โหลด .docx'; });
+}
+/* Excel: ผู้เข้าประชุม (ตามลำดับคำสั่ง) · คำตอบทั้งหมด · ยังไม่ตอบ */
+function dlXlsx(){
+  if(!SUM) return;
+  var m=SUM.meeting, md={onsite:'Onsite',online:'ออนไลน์',decline:'ไม่เข้าร่วม'};
+  needXlsx().then(function(){
+    var head=[[m.title],[(m.date||'')+' เวลา '+(m.time||'')+' · '+place(m)],[]];
+    var a=head.concat([['ลำดับ','ชื่อ-นามสกุล','ตำแหน่ง/หน่วยงาน','บทบาท','รูปแบบ','หมายเหตุ','อาหาร','แพ้อาหาร','ลงนาม']]);
+    SUM.attendees.forEach(function(r,i){ a.push([i+1,r.name,r.pos||'',r.role||'',md[r.mode]||'',r.note||'',r.food||'',r.allergy||'','']); });
+    var b=[['ลำดับ','ชื่อ-นามสกุล','บทบาท','ตำแหน่ง/หน่วยงาน','การเข้าร่วม','เหตุผล','ผู้แทน','ผู้แทน-ตำแหน่ง','ผู้แทน-รูปแบบ','อาหาร','แพ้อาหาร','เบอร์ติดต่อ','อีเมล','เวลาบันทึก']];
+    SUM.rows.forEach(function(r,i){ b.push([i+1,r.name,r.role,r.pos,r.label,r.reason,r.pName,r.pPos,r.pMode?(r.pMode==='online'?'ออนไลน์':'Onsite'):'',r.food,r.allergy,r.phone,r.email,r.time]); });
+    var c=[['ลำดับในคำสั่ง','ชื่อ-นามสกุล','บทบาท','ตำแหน่ง/หน่วยงาน','อีเมล']];
+    SUM.pending.forEach(function(r){ c.push([r.no,r.name,r.role,r.pos,r.email]); });
+    var wb=XLSX.utils.book_new(), add=function(rows,name,cols){ var ws=XLSX.utils.aoa_to_sheet(rows); ws['!cols']=cols.map(function(w){ return {wch:w}; }); XLSX.utils.book_append_sheet(wb,ws,name); };
+    add(a,'ผู้เข้าประชุม',[6,32,46,16,10,24,14,18,18]);
+    add(b,'คำตอบทั้งหมด',[6,32,16,40,30,30,26,30,12,14,18,14,26,16]);
+    add(c,'ยังไม่ตอบ',[10,32,16,46,26]);
+    XLSX.writeFile(wb,'ผู้เข้าประชุม_'+(m.date||'').replace(/\s+/g,'_')+'.xlsx');
+  }).catch(function(){ toast('โหลดตัวช่วยสร้างไฟล์ Excel ไม่สำเร็จ',true); });
 }
 function csvCell(c){ c=String(c==null?'':c); if(/^[=+\-@]/.test(c)) c="'"+c; return '"'+c.replace(/"/g,'""')+'"'; }
 function dlCsv(){
